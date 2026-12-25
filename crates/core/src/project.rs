@@ -86,6 +86,24 @@ pub fn jdk(home: &Path) -> Result<Jdk> {
     })
 }
 
+// Some Windows wrappers invoke JAVA_HOME directly without falling back to PATH.
+// Supply only the launcher environment. Leave Gradle's own JVM selection intact.
+pub(crate) fn launch_jdk(p: &Project) -> Option<PathBuf> {
+    if p.java_home.is_some() || !cfg!(windows) {
+        return p.java_home.clone();
+    }
+    if std::env::var_os("JAVA_HOME")
+        .is_some_and(|v| !v.is_empty() && PathBuf::from(v).join("bin/java.exe").is_file())
+    {
+        return None;
+    }
+    let major = p.java?;
+    jdks()
+        .into_iter()
+        .find(|j| j.major == major)
+        .map(|j| j.home)
+}
+
 pub fn jdks() -> Vec<Jdk> {
     let mut candidates = vec![];
     if let Some(path) = std::env::var_os("JAVA_HOME") {

@@ -1,39 +1,31 @@
 import { useState, useEffect } from 'react';
 import {
-  Play,
   Focus,
   Square,
   ChevronDown,
   ArrowRight,
   ClipboardCheck,
-  Terminal,
   Hand,
   RotateCcw,
   PowerOff,
-  FileText,
-  CopyCheck,
 } from 'lucide-react';
 import {
   kindName,
   activeOf,
   stateOf,
-  stamp,
   statusName,
   tone,
   rpc,
   short,
   isPending,
   argsFor,
-  severity,
   type Act,
   type Project,
   type Launch,
   type Snapshot,
   type Verification,
-  type LogPage,
 } from './model';
 import { Badge, Time, type Dialog } from './common';
-import { Landscape } from './Landscape';
 
 type Props = {
   p: Project;
@@ -52,25 +44,9 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
   const pending = data.verifications.filter((v) => v.projectId === p.id && isPending(v));
   const [target, setTarget] = useState(() => localStorage.getItem('mcdev-target-' + p.id));
   const selected = p.targets.find((t) => t.task === target) ?? p.targets[0];
-  const [tail, setTail] = useState<string[]>([]);
   const [revision, setRevision] = useState('');
   const [restart, setRestart] = useState<Launch>();
-  useEffect(() => {
-    if (!active) return;
-    let disposed = false;
-    const refresh = () =>
-      rpc<LogPage>('logs', { ...argsFor(p, active), limit: 12 })
-        .then((page) => {
-          if (!disposed) setTail(page.lines.filter((x) => x.trim() !== '').slice(-4));
-        })
-        .catch(() => {});
-    refresh();
-    const t = setInterval(refresh, 1400);
-    return () => {
-      disposed = true;
-      clearInterval(t);
-    };
-  }, [active?.id, p.id]);
+
   useEffect(() => {
     let disposed = false;
     const load = () =>
@@ -135,22 +111,16 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
   const caption = active ? kindName(active.target.kind) + statusName(state) : '准备就绪';
   const changed = revision && last && revision !== last.revision;
   return (
-    <div className="stack">
-      <section className="panorama">
-        <Landscape live={!!active} />
-        <div className="sceneContent">
+    <div className="stack launcher">
+      {active && (
+        <div className="row between">
           <span className={'runDot ' + tone(state)}>
             <i />
-            {active ? '正在托管' : '当前空闲'}
+            {caption}
           </span>
-          <h1>{!p.wrapper ? '缺少 Wrapper' : caption}</h1>
-          {active ? (
-            <Time start={active.startedAt} end={null} />
-          ) : (
-            <small>{p.offline ? '离线构建' : 'Gradle ' + (p.gradle ?? 'Wrapper')}</small>
-          )}
+          <Time start={active.startedAt} end={null} />
         </div>
-      </section>
+      )}
       {changed && (
         <div className="notice">
           工程源码已变化，{active ? '本轮客户端' : '上次记录'}对应较早的版本。
@@ -158,14 +128,8 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
       )}
       {!active ? (
         <div className="stack smallGap">
-          <div className="row between">
+          <div className="row targetRow">
             <label htmlFor="target">运行目标</label>
-            <button className="link sub" onClick={settings}>
-              环境设置
-              <ArrowRight />
-            </button>
-          </div>
-          <div className="row controls">
             <div className="selectBox">
               <select
                 id="target"
@@ -184,23 +148,25 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
               </select>
               <ChevronDown />
             </div>
-            <button
-              className="primary launch"
-              disabled={!selected || !p.wrapper || busy}
-              onClick={launch}
-            >
-              <Play fill="currentColor" />
-              {selected?.kind === 'client'
-                ? '启动客户端'
-                : selected?.kind === 'server'
-                  ? '启动服务端'
-                  : selected?.kind === 'build'
-                    ? '构建工程'
-                    : selected?.kind === 'gametest'
-                      ? '运行测试'
-                      : '运行任务'}
-            </button>
           </div>
+          <button
+            className="primary launch"
+            disabled={!selected || !p.wrapper || busy}
+            onClick={launch}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path fill="currentColor" d="M2 1h3v2h3v2h3v2h3v2h-3v2H8v2H5v2H2z" />
+            </svg>
+            {selected?.kind === 'client'
+              ? '启动游戏'
+              : selected?.kind === 'server'
+                ? '启动服务端'
+                : selected?.kind === 'build'
+                  ? '构建工程'
+                  : selected?.kind === 'gametest'
+                    ? '运行测试'
+                    : '运行任务'}
+          </button>
           {!p.wrapper && (
             <p className="muted">请检查 Gradle 根目录下是否存在项目自带的启动脚本。</p>
           )}
@@ -279,66 +245,36 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
       )}
       {pending.length > 0 && (
         <div className="stack smallGap">
-          <div className="row between">
-            <h3>待办验收</h3>
-            <small>{pending.length} 份清单</small>
-          </div>
           <button className="pendingRow" onClick={() => review(pending[0])}>
             <ClipboardCheck />
             <span className="grow ellip">{pending[0].goal}</span>
-            <small>{pending[0].items.length} 项</small>
+            <small>待验收 {pending.length}</small>
             <ArrowRight />
           </button>
         </div>
       )}
-      <section className="stack smallGap">
-        <div className="row between">
-          <h3>{active ? '实时日志' : '上次运行'}</h3>
-          {last && (
-            <button className="link sub" onClick={() => log(last)}>
-              <FileText />
-              查看日志
-            </button>
-          )}
-        </div>
-        {active ? (
-          <pre className="output mini">
-            {tail.length
-              ? tail.map((line, i) => (
-                  <span key={i} className={severity(line)}>
-                    {line}
-                  </span>
-                ))
-              : '正在等待 Gradle 输出…'}
-          </pre>
-        ) : last ? (
-          <button className="recent" onClick={() => log(last)}>
+      {!active &&
+        last &&
+        (['failed', 'warning', 'no_tests', 'unknown'].includes(stateOf(last)) ? (
+          <div className="notice">
+            <p>{last.conclusion?.summary ?? '运行状态未知'}</p>
             <div className="row between">
-              <b className="ellip">{last.target.task}</b>
-              <Badge state={stateOf(last)} />
+              <button className="link" onClick={settings}>
+                工程设置
+              </button>
+              <button className="link" onClick={() => log(last)}>
+                查看日志
+                <ArrowRight />
+              </button>
             </div>
-            <p>{last.conclusion?.summary ?? statusName(last.state)}</p>
-            <div className="row between">
-              <small>{stamp(last.startedAt)}</small>
-              <Time start={last.startedAt} end={last.endedAt} />
-            </div>
-          </button>
-        ) : (
-          <div className="placeholder">
-            <Terminal />
-            首次启动后，这里会保留日志和运行结论。
           </div>
-        )}
-      </section>
-      {last?.conclusion?.hints?.length ? (
-        <div className="notice">{last.conclusion.hints[0]}</div>
-      ) : null}
-      {pending.length === 0 && !active && (
-        <p className="help">
-          <CopyCheck />
-          AI 可以用 <code>mcdev verify create</code> 向你提交验收清单。
-        </p>
-      )}
+        ) : (
+          <button className="lastLine" onClick={() => log(last)}>
+            <span className="ellip">上次运行 · {last.target.task.replace(/^:/, '')}</span>
+            <Badge state={stateOf(last)} />
+            <Time start={last.startedAt} end={last.endedAt} />
+          </button>
+        ))}
     </div>
   );
 }

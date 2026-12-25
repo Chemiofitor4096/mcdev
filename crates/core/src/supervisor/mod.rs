@@ -48,7 +48,7 @@ impl Launch {
             revision,
             target: t,
             offline,
-            java_home: p.java_home.clone(),
+            java_home: project::launch_jdk(p),
             state: "starting".into(),
             started_at: now(),
             ready_at: None,
@@ -166,6 +166,7 @@ struct Spec {
     task: String,
     offline: bool,
     java: Option<PathBuf>,
+    explicit_java: bool,
     server: bool,
 }
 #[derive(Deserialize, Serialize)]
@@ -192,7 +193,9 @@ fn wrapper(spec: &Spec) -> Result<Command> {
             !text.contains(['"', '%', '!', '&', '|', '<', '>', '^', '\r', '\n']),
             "JDK 路径含不支持的特殊字符"
         );
-        args.push(format!("-Dorg.gradle.java.home={text}"));
+        if spec.explicit_java {
+            args.push(format!("-Dorg.gradle.java.home={text}"));
+        }
     }
     args.push(spec.task.clone());
 
@@ -304,6 +307,7 @@ impl Live {
             task: launch.target.task.clone(),
             offline: launch.offline,
             java: launch.java_home.clone(),
+            explicit_java: p.java_home.is_some(),
             server: launch.target.kind == "server",
         };
         wrapper(&spec)?;

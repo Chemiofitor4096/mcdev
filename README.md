@@ -2,7 +2,7 @@
 
 Minecraft Java 版模组开发小窗。你可以让 AI 从命令行启动游戏，自己从桌面接管同一局，稍后再把验收意见交给另一个会话。
 
-**0.1.0 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
+**0.1.1 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
 
 <p>
   <img src="docs/images/run.png" width="345" alt="运行页展示 NeoForge 工程、运行目标、两份待验收任务与上次 GameTest 结果" />

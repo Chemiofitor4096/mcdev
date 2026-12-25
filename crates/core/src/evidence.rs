@@ -62,6 +62,7 @@ pub struct Parser {
     partial: Vec<u8>,
     pub ready: Option<String>,
     no_tests: bool,
+    path_error: bool,
     build_failed: bool,
     required_pass: bool,
     crash: bool,
@@ -135,6 +136,15 @@ impl Parser {
     pub fn line(&mut self, kind: &str, s: &str) {
         let l = s.to_ascii_lowercase();
         self.count += 1;
+        if self.count == 1
+            && matches!(
+                l.trim().trim_end_matches(['.', '。']),
+                "系统找不到指定的路径" | "the system cannot find the path specified"
+            )
+        {
+            self.path_error = true;
+            unique(&mut self.failures, s, 10);
+        }
         if self.ready.is_none() {
             let ready = match kind {
                 "client" => {
@@ -256,6 +266,11 @@ impl Parser {
         let no_tests = test && (self.no_tests || self.total == Some(0));
         let (verdict, summary) = if cancelled {
             ("aborted", "已按请求停止".to_owned())
+        } else if self.path_error && self.count == 1 {
+            (
+                "failed",
+                "启动脚本找不到路径，请在工程设置中检查 JDK 和 JAVA_HOME".to_owned(),
+            )
         } else if no_tests && self.required == 0 {
             ("no_tests", "未运行测试，检查测试注册与筛选配置".to_owned())
         } else if self.required > 0 {
@@ -374,6 +389,19 @@ pub fn page(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn wrapper_path_error_overrides_false_success() {
+        for line in [
+            "系统找不到指定的路径。",
+            "The system cannot find the path specified.",
+        ] {
+            let mut parser = Parser::default();
+            parser.line("client", line);
+            let result = parser.finish("client", Some(0), false);
+            assert_eq!(result.verdict, "failed");
+            assert!(result.evidence.contains(&line.to_owned()));
+        }
+    }
     #[test]
     fn replays() {
         let runs: Vec<serde_json::Value> =

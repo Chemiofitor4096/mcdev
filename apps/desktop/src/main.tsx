@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { Minus, Square, Copy } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { isTauri } from '@tauri-apps/api/core';
@@ -45,6 +47,36 @@ const tabs = [
   ['history', '历史', Timeline],
 ] as const;
 
+function WindowButtons() {
+  const [max, setMax] = useState(false);
+  useEffect(() => {
+    if (!isTauri()) return;
+    const w = getCurrentWindow();
+    const sync = () => void w.isMaximized().then(setMax);
+    sync();
+    const unsubscribe = w.onResized(sync);
+    return () => {
+      void unsubscribe.then((f) => f());
+    };
+  }, []);
+  return (
+    <div className="windowButtons">
+      <button aria-label="最小化" title="最小化" onClick={() => getCurrentWindow().minimize()}>
+        <Minus />
+      </button>
+      <button
+        aria-label={max ? '还原' : '最大化'}
+        title={max ? '还原' : '最大化'}
+        onClick={() => getCurrentWindow().toggleMaximize()}
+      >
+        {max ? <Copy /> : <Square />}
+      </button>
+      <button aria-label="关闭到托盘" title="关闭到托盘" onClick={() => getCurrentWindow().close()}>
+        <X />
+      </button>
+    </div>
+  );
+}
 function App() {
   const [data, setData] = useState<Snapshot>();
   const [selected, setSelected] = useState(() => localStorage.getItem('project') ?? '');
@@ -177,9 +209,9 @@ function App() {
   const v = data?.verifications.find((v) => v.id === verification);
   const error = notice || connection || data?.service.lastError;
   return (
-    <main className="app">
-      <header>
-        <div className="brand">
+    <main className={tab === 'run' && current ? 'app home' : 'app'}>
+      <header data-tauri-drag-region>
+        <div className="brand" data-tauri-drag-region>
           <img src="/mark.png" width={28} height={28} alt="" />
           MCDev
         </div>
@@ -206,14 +238,20 @@ function App() {
             </button>
           )}
         </div>
+        <WindowButtons />
       </header>
       {current && data && (
         <>
           <div className="projectWrap">
+            {tab === 'run' && (
+              <Landscape live={data.active.some((l) => l.projectId === current.id)} />
+            )}
             <button className="project" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <div className="grow">
                 <div className="row">
-                  <h2 className="ellip">{current.name}</h2>
+                  <h2 className="ellip" title={current.root}>
+                    {current.name}
+                  </h2>
                   <ChevronDown />
                 </div>
                 <div className="meta ellip">
@@ -223,7 +261,7 @@ function App() {
                   {current.modulePath ? '  ·  ' + current.modulePath : ''}
                 </div>
               </div>
-              {data.active.some((l) => l.projectId === current.id) && (
+              {tab !== 'run' && data.active.some((l) => l.projectId === current.id) && (
                 <span className="liveLight">运行中</span>
               )}
             </button>

@@ -328,7 +328,7 @@ export function Settings({
             if (e.target.value !== 'other') setHome(e.target.value);
           }}
         >
-          <option value="">跟随项目和系统环境</option>
+          <option value="">自动 · 缺少 JAVA_HOME 时匹配工程 JDK</option>
           {jdks.map((j) => (
             <option value={j.home} key={j.home}>
               Java {j.major} · {j.vendor} · {j.home}
