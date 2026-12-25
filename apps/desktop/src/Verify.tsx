@@ -5,6 +5,8 @@ import {
   Check,
   ClipboardCheck,
   ClipboardList,
+  Inbox,
+  History,
   FileImage,
   Play,
   RotateCcw,
@@ -29,11 +31,12 @@ import {
   type Launch,
   type Verification,
 } from './model';
-import { Badge, CopyBtn, Empty, type Dialog } from './common';
+import { Badge, CopyBtn, type Dialog } from './common';
 
 type Props = {
   data: Snapshot;
   project: Project;
+  localOnly: boolean;
   selected?: Verification;
   choose: (v?: Verification) => void;
   log: (l: Launch) => void;
@@ -44,28 +47,29 @@ type Props = {
 export default function Verify(props: Props) {
   const { selected, data, choose } = props;
   const [done, setDone] = useState(false);
-  const queue = data.verifications.filter((v) => isPending(v) !== done);
+  const queue = data.verifications.filter(
+    (v) => isPending(v) !== done && (!props.localOnly || v.projectId === props.project.id),
+  );
   if (selected)
     return <Detail {...props} key={selected.id + '-' + selected.version} v={selected} />;
   return (
     <div className="stack">
-      <div className="row between">
-        <h2>验收收件箱</h2>
-        <div className="toggle">
-          <button className={!done ? 'selected' : ''} onClick={() => setDone(false)}>
-            待处理
-          </button>
-          <button className={done ? 'selected' : ''} onClick={() => setDone(true)}>
-            已结束
-          </button>
-        </div>
+      <div className="row between inboxTitle">
+        <h2 className="row">
+          <ClipboardCheck />
+          {done ? '验收记录' : '待验收'} <small>{queue.length}</small>
+        </h2>
+        <button className="link sub" onClick={() => setDone(!done)}>
+          {done ? <Inbox /> : <History />}
+          {done ? '查看待办' : '验收记录'}
+        </button>
       </div>
       {queue.length ? (
         <div className="lines">
           {queue.map((v) => {
             const project = data.projects.find((p) => p.id === v.projectId);
             return (
-              <button key={v.id} className="entry" onClick={() => choose(v)}>
+              <button key={v.id} className="entry" disabled={!project} onClick={() => choose(v)}>
                 <div className="row between">
                   <span className="muted ellip">{project?.name ?? '已移除的工程'}</span>
                   <Badge state={v.verdict ?? v.state} />
@@ -82,17 +86,17 @@ export default function Verify(props: Props) {
           })}
         </div>
       ) : (
-        <Empty icon={<ClipboardCheck />} title={done ? '还没有历史反馈' : '暂时没有待办'}>
-          <p>
-            {done ? '完成验收后可以在这里回看每一轮反馈。' : 'AI 提交清单后，你可以随时开始测试。'}
-          </p>
+        <div className="quietInbox">
+          <Inbox />
+          <b>{done ? '暂无验收记录' : '暂无待验收任务'}</b>
+          <p>{done ? '提交后的反馈会保存在这里。' : 'Agent 提交清单后，在这里逐项检查。'}</p>
           {!done && (
-            <div className="command">
-              <code>mcdev verify create --file plan.json</code>
-              <CopyBtn value="mcdev verify create --file plan.json" />
+            <div className="row">
+              创建清单命令{' '}
+              <CopyBtn label="复制创建命令" value="mcdev verify create --file plan.json" />
             </div>
           )}
-        </Empty>
+        </div>
       )}
     </div>
   );

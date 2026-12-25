@@ -114,6 +114,16 @@ fn main() {
             let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;
             #[cfg(not(target_os = "macos"))]
             let builder = builder.data_directory(home.join("webview"));
+            // Leave room for the taskbar on short or scaled displays.
+            let mut builder = builder;
+            if let Some(monitor) = app.primary_monitor()? {
+                let available = monitor.work_area().size.height as f64 / monitor.scale_factor();
+                if available < 762.0 {
+                    builder = builder
+                        .inner_size(388.0, (available - 20.0).max(480.0))
+                        .center();
+                }
+            }
             builder.build()?;
             let open = MenuItem::with_id(app, "open", "打开 MCDev", true, None::<&str>)?;
             let quit = MenuItem::with_id(

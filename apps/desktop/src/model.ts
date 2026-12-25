@@ -100,7 +100,7 @@ export type LogPage = {
   state: string;
   conclusion: Conclusion | null;
 };
-export type Tab = 'run' | 'log' | 'verify' | 'history' | 'settings';
+export type Panel = 'log' | 'history' | 'settings';
 export type Act = (handler: () => Promise<void>) => Promise<void>;
 export const rpc = <T>(op: string, args: Record<string, unknown> = {}) =>
   invoke<T>('rpc', { op, args });

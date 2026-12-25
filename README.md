@@ -2,11 +2,11 @@
 
 Minecraft Java 版模组开发小窗。你可以让 AI 从命令行启动游戏，自己从桌面接管同一局，稍后再把验收意见交给另一个会话。
 
-**0.1.1 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
+**0.1.2 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
 
 <p>
-  <img src="docs/images/run.png" width="345" alt="运行页展示 NeoForge 工程、运行目标、两份待验收任务与上次 GameTest 结果" />
-  <img src="docs/images/verify.png" width="345" alt="真人验收页，逐项判断、备注、附图并提交" />
+  <img src="docs/images/run.png" width="345" alt="工程、启动与待验收清单" />
+  <img src="docs/images/verify.png" width="345" alt="在原窗口展开验收详情" />
 </p>
 
 ## 用一次启动完成两份验收
@@ -14,10 +14,12 @@ Minecraft Java 版模组开发小窗。你可以让 AI 从命令行启动游戏�
 1. 打开 `mcdev-desktop.exe`，选择自己的 Gradle 模组工程。也可以直接把工程文件夹拖进窗口。
 2. 在“工程设置”里复制当前工程的 Agent 命令。AI 可通过 `mcdev inspect --json` 查目标，调用 `mcdev test --wait --json` 运行已配置的 GameTest。
 3. AI 用 `mcdev verify create --file plan.json --json` 提交检查清单后就可以退出。此时可以没有游戏实例。
-4. 在“验收”中选一份清单。若同一工程有多份同版本清单，可以选“一并验收”。程序会启动或复用一个匹配的客户端。进入接管状态后，CLI 无法停止这一局。
+4. 在启动区下方的“待验收”中点开一份清单。若同一工程有多份同版本清单，可以选“一并验收”。程序会启动或复用一个匹配的客户端。进入接管状态后，CLI 无法停止这一局。
 5. 在游戏里体验改动，逐项选择通过、有问题或跳过。可附加备注和截图。提交后，下一次 Agent 会话可以运行 `mcdev verify feedback --json` 看反馈及失败时的日志。
 
 [清单示例](examples/verification.json) · [完整 CLI 说明](docs/CLI.md) · [Agent Skill](skills/mcdev/SKILL.md) · [运行原理和验证记录](docs/Engineering.md)
+
+工程名旁的调节图标用于配置当前工程的 JDK、Gradle 和 Agent 接入。标题栏齿轮管理全局偏好。点开清单、日志或历史时启动区会自动收起，按 Esc 可返回。
 
 ## 从源码构建
 

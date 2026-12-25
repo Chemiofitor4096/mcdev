@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
+  Play,
   Focus,
   Square,
   ChevronDown,
   ArrowRight,
-  ClipboardCheck,
   Hand,
   RotateCcw,
   PowerOff,
@@ -17,13 +17,11 @@ import {
   tone,
   rpc,
   short,
-  isPending,
   argsFor,
   type Act,
   type Project,
   type Launch,
   type Snapshot,
-  type Verification,
 } from './model';
 import { Badge, Time, type Dialog } from './common';
 
@@ -33,15 +31,14 @@ type Props = {
   act: Act;
   busy: boolean;
   log: (l: Launch) => void;
-  review: (v: Verification) => void;
+  summary: boolean;
   confirm: (dialog: Dialog) => void;
   settings: () => void;
 };
-export function Run({ p, data, act, busy, log, review, confirm, settings }: Props) {
+export function Run({ p, data, act, busy, log, summary, confirm, settings }: Props) {
   const active = activeOf(data, p),
     recent = data.recent[p.id],
     last = active || recent;
-  const pending = data.verifications.filter((v) => v.projectId === p.id && isPending(v));
   const [target, setTarget] = useState(() => localStorage.getItem('mcdev-target-' + p.id));
   const selected = p.targets.find((t) => t.task === target) ?? p.targets[0];
   const [revision, setRevision] = useState('');
@@ -154,9 +151,7 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
             disabled={!selected || !p.wrapper || busy}
             onClick={launch}
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path fill="currentColor" d="M2 1h3v2h3v2h3v2h3v2h-3v2H8v2H5v2H2z" />
-            </svg>
+            <Play fill="currentColor" />
             {selected?.kind === 'client'
               ? '启动游戏'
               : selected?.kind === 'server'
@@ -243,16 +238,6 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
           )}
         </div>
       )}
-      {pending.length > 0 && (
-        <div className="stack smallGap">
-          <button className="pendingRow" onClick={() => review(pending[0])}>
-            <ClipboardCheck />
-            <span className="grow ellip">{pending[0].goal}</span>
-            <small>待验收 {pending.length}</small>
-            <ArrowRight />
-          </button>
-        </div>
-      )}
       {!active &&
         last &&
         (['failed', 'warning', 'no_tests', 'unknown'].includes(stateOf(last)) ? (
@@ -269,11 +254,13 @@ export function Run({ p, data, act, busy, log, review, confirm, settings }: Prop
             </div>
           </div>
         ) : (
-          <button className="lastLine" onClick={() => log(last)}>
-            <span className="ellip">上次运行 · {last.target.task.replace(/^:/, '')}</span>
-            <Badge state={stateOf(last)} />
-            <Time start={last.startedAt} end={last.endedAt} />
-          </button>
+          summary && (
+            <button className="lastLine" onClick={() => log(last)}>
+              <span className="ellip">上次运行 · {last.target.task.replace(/^:/, '')}</span>
+              <Badge state={stateOf(last)} />
+              <Time start={last.startedAt} end={last.endedAt} />
+            </button>
+          )
         ))}
     </div>
   );

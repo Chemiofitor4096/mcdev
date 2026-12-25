@@ -1,28 +1,28 @@
-// Original pixel monogram. Generate transparent, native app icons at integer scales.
+// User-provided Invicon_Oak_Sapling.png, sampled at the center of each 20px cell.
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const app=join(dirname(fileURLToPath(import.meta.url)),'../apps/desktop');
 const pixel=[
-  '......aaaa......',
-  '....aabbbbaa....',
-  '..aabbbcccbb aa..'.replace(' ',''),
-  'aabbbcccbbbdddaa',
-  'abbbccbbbdddddga',
-  'aebbbbbdddddggga',
-  'aeeebdddddgfffga',
-  'aeeeeeddgffggfga',
-  'aefeeeaagfgfgfga',
-  'aeffefaagfgfgfga',
-  'aefffaaagfggggga',
-  'aaefeeaaggggggaa',
-  '..aaeeaaggggaa..',
-  '....aaaaggaa....',
-  '......aaaa......',
-  '................',
+  "................",
+  "...........a....",
+  ".......b..cc....",
+  "....d.ab..defd..",
+  "....ffcaddefgg..",
+  "..babcf.dffgcb..",
+  "...bafeg.ff.bab.",
+  "......ffhf...bb.",
+  ".....cdfba.dc...",
+  "...gfgcbabcfgh..",
+  "..accfgfehfghca.",
+  ".aaa.gbffhgh.aa.",
+  ".....bacfab...a.",
+  ".....abhfba.....",
+  ".......gfhb.....",
+  ".......ggh......"
 ];
-const colors={'.':[0,0,0,0],a:[17,54,61,255],b:[82,209,166,255],c:[189,244,172,255],d:[49,181,151,255],e:[22,134,119,255],f:[232,255,226,255],g:[16,87,86,255]};
+const colors={"g":[84,58,27,255],".":[0,0,0,0],"f":[106,77,42,255],"a":[59,138,43,255],"b":[81,169,58,255],"d":[15,76,15,255],"h":[70,45,19,255],"c":[28,95,23,255],"e":[121,91,52,255]};
 function num(n){const a=Buffer.alloc(4);a.writeUInt32BE(n);return a}
 function chunk(type,body){const block=Buffer.concat([Buffer.from(type),body]);return Buffer.concat([num(body.length),block,num(crc32(block))])}
 function png(size){
