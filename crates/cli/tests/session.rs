@@ -215,3 +215,115 @@ fn asynchronous_queue_shared_client_and_immutable_feedback() {
     assert_eq!(requeued["state"], "pending");
     assert_eq!(requeued["attempts"].as_array().unwrap().len(), 1);
 }
+
+struct Mcp {
+    child: std::process::Child,
+    out: std::io::BufReader<std::process::ChildStdout>,
+}
+impl Mcp {
+    fn start(w: &Workspace, pin: bool) -> Self {
+        use std::process::Stdio;
+        let mut cmd = w.command(&w.dir);
+        if pin {
+            cmd.arg("-p").arg(w.project("alpha"));
+        }
+        let mut child = cmd
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        let mut client = Self { child, out };
+        assert!(client.send("initialize", json!({}))["result"]["capabilities"].is_object());
+        client
+    }
+    fn send(&mut self, method: &str, params: Value) -> Value {
+        use std::io::{BufRead, Write};
+        let request = json!({"id":1,"jsonrpc":"2.0","method":method,"params":params});
+        writeln!(self.child.stdin.as_mut().unwrap(), "{request}").unwrap();
+        let mut line = String::new();
+        self.out.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap()
+    }
+    fn call(&mut self, name: &str, arguments: Value) -> Value {
+        self.send("tools/call", json!({"name":name,"arguments":arguments}))
+    }
+    fn ok(&mut self, name: &str, arguments: Value) -> Value {
+        let response = self.call(name, arguments);
+        assert_eq!(response["result"]["isError"], false, "{response}");
+        response["result"]["structuredContent"].clone()
+    }
+}
+impl Drop for Mcp {
+    fn drop(&mut self) {
+        drop(self.child.stdin.take());
+        let _ = self.child.wait();
+    }
+}
+
+#[test]
+fn mcp_connections_isolate_selection_and_runs() {
+    let w = Workspace::new();
+    let mut a = Mcp::start(&w, false);
+    let mut b = Mcp::start(&w, false);
+    assert!(a.call("mc_launch", json!({"target":"client"}))["error"].is_object());
+    let alpha =
+        a.ok("mc_project_open", json!({"root":w.project("alpha")}))["selectedProjectId"].clone();
+    let beta =
+        b.ok("mc_project_open", json!({"root":w.project("beta")}))["selectedProjectId"].clone();
+    assert!(alpha.is_string() && beta.is_string() && alpha != beta);
+    assert_eq!(a.ok("mc_inspect", json!({"projectId":beta}))["id"], beta);
+    assert_eq!(a.ok("mc_inspect", json!({}))["id"], alpha);
+    let run = a.ok("mc_launch", json!({"target":"client"}));
+    let list = b.ok("mc_projects", json!({}));
+    assert_eq!(list["selectedProjectId"], beta);
+    assert!(
+        list["projects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["projectId"] == alpha && p["active"]["launchId"] == run["id"])
+    );
+    assert_eq!(
+        b.call("mc_status", json!({"launchId":run["id"]}))["result"]["isError"],
+        true
+    );
+    assert_eq!(
+        b.ok("mc_project_select", json!({"projectId":alpha}))["selectedProjectId"],
+        alpha
+    );
+    assert_eq!(
+        b.ok("mc_launch_list", json!({"limit":1}))["data"][0]["id"],
+        run["id"]
+    );
+    assert_eq!(
+        a.ok("mc_project_select", json!({"projectId":beta}))["selectedProjectId"],
+        beta
+    );
+    assert_eq!(b.ok("mc_inspect", json!({}))["id"], alpha);
+    let mut pinned = Mcp::start(&w, true);
+    assert_eq!(pinned.ok("mc_inspect", json!({}))["id"], alpha);
+    assert_eq!(
+        pinned.send("tools/list", json!({}))["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .len(),
+        8
+    );
+    for (name, args) in [
+        ("mc_projects", json!({})),
+        ("mc_inspect", json!({"projectId":beta})),
+        ("mc_project_open", json!({"root":w.project("beta")})),
+        ("mc_project_select", json!({"projectId":beta})),
+    ] {
+        assert!(pinned.call(name, args)["error"].is_object());
+    }
+    fs::write(w.project("beta").join("settings.gradle"), "include ':sub'").unwrap();
+    fs::create_dir(w.project("beta").join("sub")).unwrap();
+    fs::write(w.project("beta").join("sub/build.gradle"), "").unwrap();
+    let modules = a.ok("mc_project_open", json!({"root":w.project("beta")}));
+    assert_eq!(modules["projects"].as_array().unwrap().len(), 2);
+    assert!(modules["selectedProjectId"].is_null());
+    assert!(a.call("mc_inspect", json!({}))["error"].is_object());
+}

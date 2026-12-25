@@ -7,6 +7,8 @@ description: Run or inspect a trusted Minecraft Gradle mod project, check MCDev 
 
 Use the user's local CLI path if given. Run commands in the intended module directory or pass `-p <absolute-project-path>`. The desktop, CLI and MCP server must share a data directory. If an AI host kills its entire process tree, start the desktop independently first.
 
+For global MCP, call mc_projects and match the exact workspace root. Use mc_project_open with an absolute trusted project directory if missing. Pick the correct module with mc_project_select. Pass projectId explicitly on subsequent calls when sharing a connection. A pinned server omits the discovery tools and does not accept projectId. Never switch based on a display name alone.
+
 1. Call `mcdev inspect --json` and `mcdev status --json`. Honor the task list, module path, and guessed flags. A missing wrapper is a blocker for launching. Only run trusted builds. Do not modify a build just to expose a guessed task.
 2. Use `mcdev build --wait --json` or `mcdev test gametest --wait --json` when available. For a long task use `mcdev launch <target> --json` and keep its returned id. Do not wait on a client to exit to decide whether it is ready.
 3. Read `mcdev logs --launch-id <id> --tail 60 --json`. Continue with the returned byte offset via `--cursor`. Use `mcdev result --launch-id <id> --json` for the conclusion and associated files. Do not paste secrets or private paths into public reports.

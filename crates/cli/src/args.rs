@@ -19,7 +19,7 @@ pub struct Cli {
 }
 #[derive(Subcommand)]
 pub enum Action {
-    /// Run the stdio MCP adapter for one trusted project. No daemon is stopped on EOF.
+    /// Run multi-project stdio MCP. Pass -p to restrict this connection to one trusted project.
     Mcp,
     /// Inspect a project without executing Gradle
     Inspect,

@@ -204,6 +204,14 @@ impl Manager {
                 ensure!(desktop, "保留给桌面端");
                 return self.snapshot();
             }
+            "projects.summary" => {
+                let projects = self.db.list::<Project>(None, 250)?;
+                let rows:Vec<_>=projects.iter().map(|p| {
+                    let active=self.live.get(&p.id).map(|r|json!({"launchId":r.launch.id,"state":r.launch.state,"target":r.launch.target.task,"humanControl":r.launch.human_control}));
+                    json!({"projectId":p.id,"name":p.name,"root":p.root,"loader":p.loader,"minecraft":p.minecraft,"modulePath":p.module_path,"active":active})
+                }).collect();
+                return Ok(json!(rows));
+            }
             "projects" => return Ok(json!(self.db.list::<Project>(None, 250)?)),
             "jdks" => return Ok(json!(project::jdks())),
             "scan" => return Ok(json!(project::scan(Path::new(required(&a, "root")?))?)),

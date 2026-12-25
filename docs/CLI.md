@@ -89,17 +89,35 @@ mcdev verify requeue $v.id --version $v.version
 
 ## 可选 MCP
 
-使用 stdio 将服务器固定到一个受信任工程。配置由宿主读取，下面是一种常见 JSON 格式。MCDev 不自动编辑 Agent 的配置。
+全局 stdio 模式允许列出、添加和运行本机 Gradle 工程。仅给可信 Agent 使用。可以从标题栏齿轮复制配置，再按宿主格式保存并重新连接。MCDev 不修改宿主配置。
 
 ~~~json
 {
   "mcpServers": {
     "mcdev": {
       "command": "D:\\MCDev\\mcdev.exe",
-      "args": ["-p", "D:\\Mods\\MyMod", "mcp"]
+      "args": ["mcp"]
     }
   }
 }
 ~~~
 
-提供 mc_inspect、mc_launch、mc_status、mc_logs、mc_stop、mc_verify_create、mc_verify。工具不接受任意工程路径、Shell、强停或真人反馈提交。mc_status 包含运行结论。支持 [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 的基本初始化、ping、工具发现与调用，当前采用串行处理。
+全局模式提供 11 个工具。启动时不根据工作目录猜测工程，重连后重新选择。
+
+| 工具 | 调用方式 |
+|---|---|
+| mc_projects | 返回最近登记的 250 个工程、正在运行的实例和本连接的 selectedProjectId |
+| mc_project_open | 传 root 绝对目录，登记工程和模块，不运行 Gradle。单工程自动选中，多个候选会清空选择，请按返回的 id 选择 |
+| mc_project_select | 传 projectId，仅更改当前 stdio 连接 |
+| mc_launch_list | 查询当前工程运行历史，limit 默认为 40，最多 250 |
+| mc_inspect | 读取加载器、目标与证据 |
+| mc_launch | 按 target 启动，返回运行编号 |
+| mc_status | 查看最近一轮或按 launchId 查状态与结论 |
+| mc_logs | 按 launchId 读取日志，支持 cursor、limit、errors |
+| mc_stop | 传 launchId 请求正常停止，尊重真人接管 |
+| mc_verify_create | 传 goal、items 创建验收清单，可选 launchId 或 defer |
+| mc_verify | 按 id 读取反馈或按 pending、limit 筛选清单 |
+
+后八个工具均可传 projectId 临时指定工程，不改变默认选择。多个会话共用一条连接时请每次显式指定。运行编号和验收编号仍须与目标工程匹配。工程选择不影响其他连接或桌面端。桌面默认显示所有工程的验收任务，点开清单才切换工程。
+
+保留固定模式时将 args 改为 ["-p", "D:\\Mods\\MyMod", "mcp"]。仅提供后八个工具，不接收 projectId，不能跨工程操作。旧配置无需修改。两种模式均不提供强停或代替真人提交结论的工具。

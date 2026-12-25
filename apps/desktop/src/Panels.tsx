@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   rpc,
+  mcpConfig,
   short,
   stamp,
   kindName,
@@ -267,6 +268,7 @@ export function Settings({
   const [jdks, set] = useState<Jdk[]>([]);
   const [home, setHome] = useState(p.javaHome ?? '');
   const [msg, setMsg] = useState('');
+  const [copied, setCopied] = useState('');
   const quote = (path: string) => "'" + path.replaceAll("'", "''") + "'";
   const cli = data.service.cli ?? 'mcdev';
   const inspectCommand =
@@ -376,23 +378,28 @@ export function Settings({
           </code>
           <CopyBtn value={inspectCommand} label="复制 Agent 命令" />
         </div>
-        <button
-          className="outline"
-          onClick={() =>
-            act(async () => {
-              await navigator.clipboard.writeText(
-                JSON.stringify(
-                  { mcpServers: { mcdev: { command: cli, args: ['-p', p.root, 'mcp'] } } },
-                  null,
-                  2,
-                ),
-              );
-              setMsg('已复制 MCP 配置');
-            })
-          }
-        >
-          复制当前工程的 MCP 配置
-        </button>
+        <p className="muted">
+          全局模式可切换已登记的工程，也能添加其他本机工程。只授权一个工程时选固定模式。
+        </p>
+        {[true, false].map((global) => (
+          <button
+            key={String(global)}
+            className="outline"
+            onClick={() =>
+              act(async () => {
+                await navigator.clipboard.writeText(mcpConfig(cli, global ? undefined : p.root));
+                setCopied(global ? '已复制全局 MCP 配置' : '已复制固定工程 MCP 配置');
+              })
+            }
+          >
+            {global ? '复制全局 MCP 配置' : '复制当前工程的 MCP 配置'}
+          </button>
+        ))}
+        {copied && (
+          <p role="status" className="muted">
+            {copied}
+          </p>
+        )}
       </div>
       <div>
         <b>运行服务 · v{data.service.version}</b>

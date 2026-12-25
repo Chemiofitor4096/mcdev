@@ -2,7 +2,7 @@
 
 Minecraft Java 版模组开发小窗。你可以让 AI 从命令行启动游戏，自己从桌面接管同一局，稍后再把验收意见交给另一个会话。
 
-**0.1.2 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
+**0.1.3 预览版**　Windows x64 已实测 · Rust CLI · Tauri 2 · React · SQLite · 可选 MCP
 
 <p>
   <img src="docs/images/run.png" width="345" alt="工程、启动与待验收清单" />
@@ -20,6 +20,10 @@ Minecraft Java 版模组开发小窗。你可以让 AI 从命令行启动游戏�
 [清单示例](examples/verification.json) · [完整 CLI 说明](docs/CLI.md) · [Agent Skill](skills/mcdev/SKILL.md) · [运行原理和验证记录](docs/Engineering.md)
 
 工程名旁的调节图标用于配置当前工程的 JDK、Gradle 和 Agent 接入。标题栏齿轮管理全局偏好。点开清单、日志或历史时启动区会自动收起，按 Esc 可返回。
+
+## 多工程 MCP
+
+标题栏齿轮可复制全局 MCP 配置。用 mc_projects 查看已登记工程，通过 mc_project_select 选择，或用 mc_project_open 打开可信目录。每条连接独立选择工程，按调用传 projectId 也可以临时指定。仅限单个工程时请使用工程设置里的固定配置。[查看 11 个工具和配置示例](docs/CLI.md#可选-mcp)
 
 ## 从源码构建
 

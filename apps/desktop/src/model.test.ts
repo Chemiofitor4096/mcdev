@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  mcpConfig,
   elapsed,
   mergePage,
   severity,
@@ -34,4 +35,10 @@ describe('desktop presentation', () => {
       'bound',
     ]);
   });
+});
+
+it('global MCP omits paths and pinned mode preserves the directory', () => {
+  const args = (root?: string) => JSON.parse(mcpConfig('mcdev', root)).mcpServers.mcdev.args;
+  expect(args()).toEqual(['mcp']);
+  expect(args('Mod 工程')).toEqual(['-p', 'Mod 工程', 'mcp']);
 });

@@ -158,7 +158,7 @@ pub async fn execute(cli: &Cli) -> Result<u8> {
     let mut root = root;
     let (op, payload) = match &cli.command {
         Action::Mcp => {
-            crate::mcp::serve(&root).await?;
+            crate::mcp::serve(cli.project.as_ref().map(|_| root.as_path())).await?;
             return Ok(0);
         }
         Action::Worker => unreachable!(),

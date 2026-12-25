@@ -194,3 +194,8 @@ export const activeOf = (data: Snapshot, p?: Project) =>
 export function mergePage(previous: string[], page: LogPage, cap = 450) {
   return previous.concat(page.lines).slice(-cap);
 }
+
+export function mcpConfig(command: string, root?: string) {
+  const args = root ? ['-p', root, 'mcp'] : ['mcp'];
+  return JSON.stringify({ mcpServers: { mcdev: { command, args } } }, null, 2);
+}

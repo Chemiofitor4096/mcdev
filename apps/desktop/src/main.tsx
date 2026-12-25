@@ -25,6 +25,7 @@ import Verify from './Verify';
 import { Confirm, CopyBtn, type Dialog } from './common';
 import {
   activeOf,
+  mcpConfig,
   rpc,
   pickFolder,
   pinWindow,
@@ -88,12 +89,19 @@ function App() {
   const panel = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
   const current = data?.projects.find((p) => p.id === selected) ?? data?.projects[0];
+  useEffect(() => {
+    if (selected) localStorage.setItem('project', selected);
+  }, [selected]);
   const active = current && data ? activeOf(data, current) : undefined;
   const refresh = useCallback(async () => {
     const n = ++seq.current;
     try {
       const next = await rpc<Snapshot>('snapshot');
       if (n === seq.current) {
+        // Persist the initial fallback too. Newly registered projects sort first.
+        setSelected((previous) =>
+          next.projects.some((p) => p.id === previous) ? previous : (next.projects[0]?.id ?? ''),
+        );
         setData(next);
         setConnection('');
       }
@@ -257,6 +265,15 @@ function App() {
               仅显示当前工程的验收清单
               <input type="checkbox" checked={localOnly} onChange={toggleLocal} />
             </label>
+            {data?.service.cli && (
+              <div>
+                <div className="row between">
+                  <b>全局 MCP 配置</b>
+                  <CopyBtn label="复制全局 MCP 配置" value={mcpConfig(data.service.cli)} />
+                </div>
+                <small>允许 Agent 切换和添加本机工程</small>
+              </div>
+            )}
           </div>
         </>
       )}
