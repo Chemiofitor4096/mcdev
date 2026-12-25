@@ -1,0 +1,34 @@
+MCDev 0.1.0  •  Windows x64 预览版
+
+快速开始
+
+1. 将整个 MCDev 文件夹解压到可写目录。保留两个 exe 和 portable.flag。
+2. 双击 mcdev-desktop.exe，选择可信的 Minecraft Mod 工程，或将目录拖进窗口。
+3. 在工程设置核对 Java 和 Gradle。新版工程可能需要较新的 JDK。机器需要 WebView2。
+4. 选择 runClient 并启动。关闭小窗会收进托盘。托盘菜单可退出小窗，游戏继续运行。
+5. 把工程设置里的 Agent 命令发给 AI，或使用复制的 MCP 配置。无需全局安装。
+6. 在“验收”中查看 AI 提交的清单。可复用同版本游戏，逐项记录通过、有问题或跳过。
+
+在解压后的 MCDev 目录打开 PowerShell。将下面的路径改成自己的工程。
+
+  $p = 'D:\Projects\MyMod'
+  .\mcdev.exe -p $p inspect --json
+  .\mcdev.exe -p $p launch client --json
+  .\mcdev.exe -p $p status --json
+  .\mcdev.exe -p $p logs --tail 40
+  .\mcdev.exe -p $p verify create --file .\examples\verification.json
+  .\mcdev.exe -p $p verify feedback --json
+
+清单样例只展示格式。请根据本次改动填写实际操作和预期。命令详情见 CLI.md。
+如需停止后台服务，先退出所有游戏和桌面窗口，再运行 .\mcdev.exe service stop。
+
+本机文件
+
+运行数据和截图保存在 data 目录。不要将使用过的整个目录公开分享。
+退出程序并停止运行服务后再移动文件夹。工程引用使用绝对路径。
+游戏依赖、JDK、Gradle 缓存和 WebView2 运行时需要另外准备。
+只运行可信的 Wrapper 和构建脚本。强停可能丢失未保存的进度。
+仅在 Windows 11 x64 和 NeoForge 1.21.1 样例上完成真实客户端测试。
+本工具与 Mojang、Microsoft 没有关联，未获得官方认可。
+
+项目主页 https://github.com/Chemiofitor4096/mcdev

@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Allow only the local MCDev window to listen for app and drop events",
+  "windows": ["main"],
+  "permissions": ["core:event:default", "core:window:allow-set-focus"]
+}

@@ -1,0 +1,43 @@
+[
+  {
+    "expected": "passed",
+    "log": [
+      "[18:54:17] [Server thread/INFO] [minecraft/GameTestServer]: ========= 4 GAME TESTS COMPLETE IN 323.3 ms ======================",
+      "[18:54:17] [Server thread/INFO] [minecraft/GameTestServer]: All 4 required tests passed :)",
+      "BUILD SUCCESSFUL in 22s"
+    ],
+    "exit": 0
+  },
+  {
+    "expected": "warning",
+    "log": [
+      "[18:54:35] [Server thread/WARN] [minecraft/LogTestReporter]: (optional) advisory failed at 11352302, -60, -2868260. Bench probe C",
+      "[18:54:35] [Server thread/INFO] [minecraft/GameTestServer]: ========= 4 GAME TESTS COMPLETE IN 413.2 ms ======================",
+      "[18:54:35] [Server thread/INFO] [minecraft/GameTestServer]: All 4 required tests passed :)",
+      "[18:54:35] [Server thread/INFO] [minecraft/GameTestServer]: 1 optional tests failed",
+      "BUILD SUCCESSFUL in 16s"
+    ],
+    "exit": 0
+  },
+  {
+    "expected": "failed",
+    "log": [
+      "[18:54:53] [Server thread/ERROR] [minecraft/LogTestReporter]: secondary failed at 9790073, -60, -4674127! Bench probe B",
+      "[18:54:53] [Server thread/ERROR] [minecraft/LogTestReporter]: primary failed at 9790097, -60, -4674127! Bench probe A",
+      "[18:54:53] [Server thread/INFO] [minecraft/GameTestServer]: ========= 4 GAME TESTS COMPLETE IN 446.2 ms ======================",
+      "[18:54:53] [Server thread/INFO] [minecraft/GameTestServer]: 2 required tests failed :(",
+      "> Process 'java.exe' finished with non-zero exit value 2",
+      "BUILD FAILED in 17s"
+    ],
+    "exit": 1
+  },
+  {
+    "expected": "no_tests",
+    "log": [
+      "[18:57:50] [main/ERROR] [minecraft/Main]: Failed to start the minecraft server",
+      "java.lang.IllegalArgumentException: No test functions were given!",
+      "BUILD SUCCESSFUL in 15s"
+    ],
+    "exit": 0
+  }
+]

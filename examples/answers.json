@@ -1,0 +1,4 @@
+[
+  { "id": "layout", "status": "fail", "note": "示例反馈，GUI 缩放 3 时右侧文字被遮挡。" },
+  { "id": "toggle", "status": "pass", "note": "" }
+]
